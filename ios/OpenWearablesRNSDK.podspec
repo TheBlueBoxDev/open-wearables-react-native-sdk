@@ -11,14 +11,14 @@ Pod::Spec.new do |s|
   s.author         = package['author']
   s.homepage       = package['homepage']
   s.platforms      = {
-    :ios => '15.1',
+    :ios => '16.4',
   }
   s.swift_version  = '5.9'
   s.source         = { git: 'https://github.com/the-momentum/open-wearables-react-native-sdk' }
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
-  s.dependency 'OpenWearablesHealthSDK', '0.14.0'
+  s.dependency 'OpenWearablesHealthSDK', '0.16.0'
 
   # Swift/Objective-C compatibility
   s.pod_target_xcconfig = {
