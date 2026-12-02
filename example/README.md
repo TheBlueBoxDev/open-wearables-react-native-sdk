@@ -17,7 +17,7 @@ The app shows how to:
 
 - Node.js 18+
 - Xcode 15+
-- iOS 15.1+
+- iOS 16.4+
 - Expo CLI
 
 ---
@@ -84,7 +84,7 @@ cd open_wearables_android_sdk
 2. From the root of that repository, publish the SDK to Maven Local:
 
 ```sh
-git checkout v0.11.1
+git checkout v0.13.3
 ./gradlew publishToMavenLocal
 ```
 

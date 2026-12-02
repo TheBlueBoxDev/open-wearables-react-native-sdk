@@ -8,8 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "expo.modules.openwearables.example",
-      "appleTeamId": "2C84L3G57T"
+      "bundleIdentifier": "expo.modules.openwearables.example"
     },
     "android": {
       "adaptiveIcon": {
@@ -43,7 +42,7 @@
         {
           "android": {
             "minSdkVersion": 29,
-            "compileSdkVersion": 36,
+            "compileSdkVersion": 37,
             "targetSdkVersion": 36,
             "buildToolsVersion": "36.0.0"
           }

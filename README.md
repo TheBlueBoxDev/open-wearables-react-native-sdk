@@ -12,11 +12,14 @@ It is a wrapper for the native iOS and Android SDKs to allow React Native apps t
 | iOS      | Implemented (via `OpenWearablesHealthSDK` CocoaPod, requires iOS 16.4+)       |
 | Android  | Implemented (via Maven Local dependency `com.openwearables.health:sdk:0.13.3`) |
 
-## Migration to 0.3.0
+## Migration to 0.3.1
 
-Native SDKs bumped to iOS `0.16.0` and Android `0.13.3`. One JS call changed signature (`configure`),
-and some behaviour changed:
+Same native SDKs as 0.3.0 (iOS `0.16.0`, Android `0.13.3`). One JS call changed signature
+(`configure`), and some behaviour changed:
 
+- **Breaking: `configure()` takes an options object**: replace `configure(host, customSyncURL)` with
+  `configure(host, { customSyncURL })`. `tokenRefreshURL` (iOS SDK `0.15.0`+) is now exposed through
+  the same object. See [`configure`](#configurehost-string-options-configureoptions-void).
 - **New `HealthDataType` values**: running dynamics (`runningPower`, `runningSpeed`,
   `runningVerticalOscillation`, `runningGroundContactTime`), cycling metrics (`cyclingPower`,
   `cyclingCadence`, `cyclingSpeed`, `cyclingFunctionalThresholdPower`), workout effort scores
@@ -26,13 +29,17 @@ and some behaviour changed:
 - **New iOS-only `HealthDataType` values** (iOS SDK `0.16.0`): `heartRateVariabilityRMSSD`,
   `heartRateRecoveryOneMinute`, 34 dietary types (fats, fibre, sugar, cholesterol, minerals, caffeine,
   vitamins) and `food`. See [HealthDataType](#healthdatatype) and
-  [Upgrading from a version < 0.3.0](#upgrading-from-a-version--030) for the backend they need.
+  [Upgrading from a version < 0.3.1](#upgrading-from-a-version--031) for the backend they need.
 - **Android: `startBackgroundSync()` resolves as soon as sync has started**, like iOS. Under Android
   SDK `0.13.x` it otherwise waited for the first sync (often the full historical export) to finish.
   Errors during that first sync are now reported through `onLog` instead of the promise.
-- **`signOut()` notifies the backend** on both platforms (`DELETE …/users/{userId}/connections/{provider}`)
-  before clearing local credentials. Best effort with a 10 s timeout — a network failure still signs
-  the user out locally.
+- **Android: foreground/background is now tracked by the native SDK itself.** The bridge no longer
+  forwards activity lifecycle events, so the foreground resume no longer runs twice.
+- **New Android-only mTLS APIs**: [`pickClientCertificate()`, `getClientCertificateAlias()`,
+  `clearClientCertificate()`](#mtls-client-certificate-android-only).
+
+Native behaviour that already shipped with 0.3.0 (Android SDK `0.13.x`) and is documented here:
+
 - **Android: `signIn()` always resets anchors**, so the next sync after every sign-in is a full
   export.
 - **Android: new Health Connect permissions** are merged from the native SDK manifest:
@@ -41,15 +48,8 @@ and some behaviour changed:
   Connect declaration if you request these types.
 - **Android: partial permission grants are honoured** — sync uploads the granted types instead of
   requiring all of them.
-- **Android: foreground/background is now tracked by the native SDK itself.** The bridge no longer
-  forwards activity lifecycle events, so the foreground resume no longer runs twice.
-- **Breaking: `configure()` takes an options object**: replace `configure(host, customSyncURL)` with
-  `configure(host, { customSyncURL })`. `tokenRefreshURL` (iOS SDK `0.15.0`+) is now exposed through
-  the same object. See [`configure`](#configurehost-string-options-configureoptions-void).
-- **New Android-only mTLS APIs**: [`pickClientCertificate()`, `getClientCertificateAlias()`,
-  `clearClientCertificate()`](#mtls-client-certificate-android-only).
 
-## Upgrading from a version < 0.3.0
+## Upgrading from a version < 0.3.1
 
 - **Backend:** the iOS dietary types, `food` and `heartRateVariabilityRMSSD` need **Open Wearables
   backend `0.10.0`+** (the-momentum/open-wearables#1674, #1750). Older backends accept the upload but
@@ -58,7 +58,16 @@ and some behaviour changed:
   shipping.**
 - **Android:** publish `com.openwearables.health:sdk:0.13.3` to `mavenLocal` (see
   [Android (temporary setup)](#android-temporary-setup)). Your Play Console Health Connect declaration
-  may need an update for the new permissions (see [Migration to 0.3.0](#migration-to-030)).
+  may need an update for the new permissions (see [Migration to 0.3.1](#migration-to-031)).
+
+## Changes in 0.3.0
+
+The native SDKs are bumped to iOS `0.16.0` and Android `0.13.3`. The JS API is unchanged.
+
+`signOut()` now tells the backend that the user disconnected: before clearing local state it sends
+`DELETE {host}/api/v1/users/{userId}/connections/{provider}` (`apple` on iOS, `google` or `samsung`
+on Android). The call is best effort with a 10s timeout - a network error or rejection still signs
+the user out locally, and nothing is sent when there is no session.
 
 ## Migration to 0.2.0
 
@@ -252,8 +261,9 @@ Signs in a user. `accessToken`, `refreshToken`, and `apiKey` are optional.
 
 #### `signOut(): void`
 
-Signs out the current user. The native SDKs first notify the backend that the connection was
-removed (best effort, 10 s timeout), then clear local credentials.
+Signs out the current user. Reports the disconnect to the backend
+(`DELETE /users/{userId}/connections/{provider}`, best effort with a 10 s timeout) before clearing the
+session, stops sync and clears all local state.
 
 #### `updateTokens(accessToken: string, refreshToken: string | null): void`
 
